@@ -10,6 +10,7 @@
   --danger: #dc2626;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
 body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
 h1, h2, h3, strong { font-family: 'Sora', sans-serif; }
 button, input, select { font-family: inherit; }

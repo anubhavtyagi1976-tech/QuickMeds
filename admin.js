@@ -40,12 +40,16 @@ async function checkAdmin() {
 async function adminLogin(e) {
   e.preventDefault();
   $('login-err').textContent = '';
+  const btn = e.target.querySelector('button[type="submit"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
   const d = Object.fromEntries(new FormData(e.target));
   try {
     await api('/api/admin/login', d);
-    checkAdmin();
+    await checkAdmin();
   } catch (err) {
     $('login-err').textContent = err.message;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = 'Sign In to Admin Portal'; }
   }
 }
 
