@@ -237,6 +237,29 @@ export default async (req, context) => {
     return json(orders);
   }
 
+  const cancelMatch = path.match(/^\/api\/cancel\/(\d+)$/);
+  if (cancelMatch && method === "POST") {
+    const orders = await getData("orders", []);
+    const o = orders.find(x => x.id === Number(cancelMatch[1]));
+    if (!o) return err("Order not found.", 404);
+    const u = await getSessionUser(context);
+    if (!((u && o.user_id === u.id) || (body.order_code && body.order_code === o.order_code))) {
+      return err("Not authorized to cancel this order.", 403);
+    }
+    if (!["Placed", "Payment Pending", "Confirmed"].includes(o.status)) {
+      return err("Only newly placed orders can be cancelled.");
+    }
+    const meds = await getData("medicines", SEED_MEDS);
+    for (const item of JSON.parse(o.items_json || "[]")) {
+      const m = meds.find(x => x.id === item.id);
+      if (m) m.stock += item.quantity;
+    }
+    await setData("medicines", meds);
+    o.status = "Cancelled";
+    await setData("orders", orders);
+    return json({ ok: 1 });
+  }
+
   // CASHFREE PAYMENT GATEWAY (USES BACKEND ENV VARS FIRST)
   if (path === "/api/payment/cashfree/create" && method === "POST") {
     const orders = await getData("orders", []);

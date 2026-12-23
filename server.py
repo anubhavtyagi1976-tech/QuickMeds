@@ -509,7 +509,7 @@ def cancel(i):
     o = rows[0]
     if not ((u and o["user_id"] == u["id"]) or (d.get("order_code") == o["order_code"])):
         return err("Not authorized to cancel this order.", 403)
-    if o["status"] not in ("Placed", "Payment Pending"):
+    if o["status"] not in ("Placed", "Payment Pending", "Confirmed"):
         return err("Only newly placed orders can be cancelled.")
     for item in json.loads(o["items_json"] or "[]"):
         db("UPDATE medicines SET stock = stock + ? WHERE id=?", (item["quantity"], item["id"]))

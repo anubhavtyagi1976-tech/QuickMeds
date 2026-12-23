@@ -108,7 +108,7 @@ async function nearby() {
 }
 
 function renderOrderCard(o) {
-  const canCancel = o.status === 'Placed' || o.status === 'Payment Pending';
+  const canCancel = ['Placed', 'Payment Pending', 'Confirmed'].includes(o.status);
   const payBadge = (o.payment_status || '').includes('Paid')
     ? `<span class="pay-badge paid">✓ ${esc(o.payment_status)}</span>`
     : `<span class="pay-badge cod">${esc(o.payment_method)} · ${esc(o.payment_status)}</span>`;
@@ -275,17 +275,39 @@ async function placeOrder(e) {
   }
 }
 
+function ensureCashfreeSDK() {
+  if (window.Cashfree) return Promise.resolve(window.Cashfree);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
+    s.onload = () => window.Cashfree ? resolve(window.Cashfree) : reject(Error('Cashfree SDK failed to initialize'));
+    s.onerror = () => reject(Error('Could not load Cashfree payment gateway. Check internet/adblocker.'));
+    document.head.appendChild(s);
+  });
+}
+
 async function startCashfreeFlow(order) {
   const cf = await api('/api/payment/cashfree/create', { order_code: order.order_code });
 
-  if (cf.mode !== 'demo' && cf.payment_session_id && window.Cashfree) {
-    const cashfree = window.Cashfree({ mode: cf.mode });
-    await cashfree.checkout({
+  if (cf.mode !== 'demo') {
+    if (!cf.payment_session_id) throw Error('Cashfree payment session was not returned.');
+    const CashfreeSDK = await ensureCashfreeSDK();
+    $('qm').close(); // Close <dialog> so it does not sit above Cashfree's payment modal
+    const cashfree = CashfreeSDK({ mode: cf.mode });
+    const result = await cashfree.checkout({
       paymentSessionId: cf.payment_session_id,
       redirectTarget: "_modal"
     });
+    if (result?.error) {
+      showToast(result.error.message || 'Cashfree payment was cancelled.', 'warning');
+      return;
+    }
     const verified = await api('/api/payment/cashfree/verify', { order_code: order.order_code });
-    order.payment_status = 'Paid';
+    if (!verified.paid) {
+      showToast('Payment not completed yet.', 'warning');
+      return;
+    }
+    order.payment_status = 'Paid (Cashfree)';
     order.payment_ref = verified.payment_ref;
     order.status = 'Placed';
     finishOrderSuccess(order);
@@ -407,6 +429,8 @@ function finishOrderSuccess(order) {
 async function cancelOrder(id, orderCode) {
   try {
     await api('/api/cancel/' + id, { order_code: orderCode });
+    guestOrders = guestOrders.map(o => (o.id === id || o.order_code === orderCode) ? { ...o, status: 'Cancelled' } : o);
+    localStorage.setItem("quickmeds-guest-orders", JSON.stringify(guestOrders));
     showToast('Order cancelled & stock restored', 'default');
     loadCatalog();
     refresh();
