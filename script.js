@@ -1,236 +1,165 @@
-const medicines = [
-
-  // Fever
-  { id: 1, name: "Paracetamol 500mg", price: 30, store: "Gupta Medicos", cat: "Fever" },
-  { id: 2, name: "Crocin Advance", price: 45, store: "Apollo Nearby", cat: "Fever" },
-  { id: 3, name: "Dolo 650", price: 35, store: "Wellness 24x7", cat: "Fever" },
-  { id: 4, name: "Calpol 500mg", price: 32, store: "Gupta Medicos", cat: "Fever" },
-
-  // Cold
-  { id: 5, name: "Cetirizine 10mg", price: 25, store: "Gupta Medicos", cat: "Cold" },
-  { id: 6, name: "Azithromycin 500mg", price: 120, store: "Wellness 24x7", cat: "Cold" },
-  { id: 7, name: "Levocetirizine", price: 40, store: "Apollo Nearby", cat: "Cold" },
-  { id: 8, name: "Cough Syrup", price: 85, store: "Gupta Medicos", cat: "Cold" },
-
-  // Pain
-  { id: 9, name: "Brufen 400", price: 50, store: "Apollo Nearby", cat: "Pain" },
-  { id: 10, name: "Volini Spray", price: 180, store: "Wellness 24x7", cat: "Pain" },
-  { id: 11, name: "Moov Spray", price: 155, store: "Gupta Medicos", cat: "Pain" },
-  { id: 12, name: "Combiflam", price: 40, store: "Apollo Nearby", cat: "Pain" },
-
-  // Diabetes
-  { id: 13, name: "Metformin 500mg", price: 90, store: "Gupta Medicos", cat: "Diabetes" },
-  { id: 14, name: "Insulin Pen", price: 550, store: "Apollo Nearby", cat: "Diabetes" },
-  { id: 15, name: "Glucometer Strips", price: 350, store: "Wellness 24x7", cat: "Diabetes" },
-
-  // Vitamins
-  { id: 16, name: "Vitamin C Tablets", price: 120, store: "Wellness 24x7", cat: "Vitamin" },
-  { id: 17, name: "Vitamin D3", price: 150, store: "Gupta Medicos", cat: "Vitamin" },
-  { id: 18, name: "Multivitamin Tablets", price: 220, store: "Apollo Nearby", cat: "Vitamin" },
-  { id: 19, name: "Calcium Tablets", price: 130, store: "Gupta Medicos", cat: "Vitamin" },
-
-  // First Aid
-  { id: 20, name: "Bandage Pack", price: 50, store: "Gupta Medicos", cat: "First Aid" },
-  { id: 21, name: "Antiseptic Liquid", price: 95, store: "Apollo Nearby", cat: "First Aid" },
-  { id: 22, name: "Cotton Roll", price: 45, store: "Wellness 24x7", cat: "First Aid" },
-  { id: 23, name: "Medical Tape", price: 35, store: "Gupta Medicos", cat: "First Aid" }
-];
-
-
-// -----------------------------
-// CATEGORY VISUAL SYSTEM
-// (custom inline SVGs — no external image dependency)
-// -----------------------------
+let medicines = [];
+let storeConfig = { store_name: "QuickMeds Central Pharmacy", delivery_fee: 29, free_delivery_above: 299, cashfree_mode: "demo" };
+let activeCategory = "All";
 
 const categoryStyle = {
-  "Fever": {
-    color: "var(--cat-fever)",
-    tint: "#ffe7df",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 15V4a2 2 0 1 0-4 0v11a4 4 0 1 0 4 0Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 6h2M10 9h2M10 12h2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="17" r="2" fill="currentColor"/></svg>`
-  },
-  "Cold": {
-    color: "var(--cat-cold)",
-    tint: "#e1f0fd",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c-3 3.5-6 7.8-6 11a6 6 0 0 0 12 0c0-3.2-3-7.5-6-11Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`
-  },
-  "Pain": {
-    color: "var(--cat-pain)",
-    tint: "#ede6fe",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`
-  },
-  "Diabetes": {
-    color: "var(--cat-diabetes)",
-    tint: "#ffe4e9",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 3c-3.3 3.9-6.5 8.4-6.5 11.6a6.5 6.5 0 0 0 13 0C18.5 11.4 15.3 6.9 12 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`
-  },
-  "Vitamin": {
-    color: "var(--cat-vitamin)",
-    tint: "#fef3d9",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 3.5V12l6 3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-  },
-  "First Aid": {
-    color: "var(--cat-firstaid)",
-    tint: "#dff5f1",
-    icon: `<svg viewBox="0 0 24 24" fill="none"><rect x="3" y="6" width="18" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="M12 10v6M9 13h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 6V5a4 4 0 0 1 8 0v1" stroke="currentColor" stroke-width="1.7"/></svg>`
-  }
+  "Fever": { color: "var(--cat-fever)", tint: "#ffe7df" },
+  "Cold": { color: "var(--cat-cold)", tint: "#e1f0fd" },
+  "Pain": { color: "var(--cat-pain)", tint: "#ede6fe" },
+  "Diabetes": { color: "var(--cat-diabetes)", tint: "#ffe4e9" },
+  "Vitamin": { color: "var(--cat-vitamin)", tint: "#fef3d9" },
+  "First Aid": { color: "var(--cat-firstaid)", tint: "#dff5f1" }
 };
 
 function styleFor(cat) {
   return categoryStyle[cat] || categoryStyle["First Aid"];
 }
 
-
 let cart = JSON.parse(localStorage.getItem("quickmeds-cart")) || [];
-
 const grid = document.getElementById("product-grid");
 
-
-// -----------------------------
-// TOASTS
-// -----------------------------
-
 function showToast(message, type = "default") {
-
   const container = document.getElementById("toast-container");
   if (!container) return;
-
   const toast = document.createElement("div");
   toast.className = `toast ${type}`;
   toast.textContent = message;
-
   container.appendChild(toast);
-
   setTimeout(() => {
     toast.classList.add("leaving");
     setTimeout(() => toast.remove(), 300);
-  }, 2600);
+  }, 2800);
 }
 
+const ART = {
+  strip: '<rect x="8" y="14" width="48" height="36" rx="6"/>' + [20, 32, 44].map(x => `<circle cx="${x}" cy="25" r="4" fill="#fff"/><circle cx="${x}" cy="39" r="4" fill="#fff"/>`).join(''),
+  bottle: '<rect x="24" y="6" width="16" height="10"/><rect x="17" y="17" width="30" height="42" rx="8"/><path d="M32 29v16M24 37h16" stroke="#fff" stroke-width="4"/>',
+  tube: '<path d="M22 8h20l-4 44H26z"/><rect x="25" y="52" width="14" height="8"/>',
+  box: '<rect x="9" y="17" width="46" height="34" rx="4"/><path d="M32 25v18M23 34h18" stroke="#fff" stroke-width="5"/>'
+};
 
-// -----------------------------
-// RENDER PRODUCTS
-// -----------------------------
+function medArtwork(m) {
+  if (m.image) {
+    return `<img src="${m.image}" alt="${m.name}">`;
+  }
+  return `<svg viewBox="0 0 64 64" fill="currentColor" role="img" aria-label="${m.name}">${ART[m.kind || "strip"] || ART.strip}</svg>`;
+}
 
 function renderProducts(list) {
+  if (!grid) return;
+  const countEl = document.getElementById("catalog-count");
+  if (countEl) countEl.textContent = `(${list.length})`;
 
   grid.innerHTML = "";
-
   if (list.length === 0) {
-
-    grid.innerHTML = `
-      <div class="no-results">
-        😕 No medicines found
-      </div>
-    `;
-
+    grid.innerHTML = `<div class="no-results">😕 No medicines match your search</div>`;
     return;
   }
 
   list.forEach((m, i) => {
-
-    const s = styleFor(m.cat);
+    const s = styleFor(m.category);
+    const inCart = cart.find(c => c.id === m.id);
+    const outOfStock = m.stock <= 0;
+    const lowStock = m.stock > 0 && m.stock <= 15;
+    const discountPct = m.mrp > m.price ? Math.round(((m.mrp - m.price) / m.mrp) * 100) : 0;
 
     const card = document.createElement("div");
-    card.className = "card";
+    card.className = `card${outOfStock ? " out-of-stock" : ""}`;
     card.style.setProperty("--cat-color", s.color);
     card.style.setProperty("--cat-tint", s.tint);
-    card.style.animationDelay = `${Math.min(i, 10) * 0.04}s`;
+    card.style.animationDelay = `${Math.min(i, 10) * 0.03}s`;
+
+    const stockBadge = outOfStock
+      ? `<span class="stock-badge out">Out of stock</span>`
+      : lowStock
+      ? `<span class="stock-badge low">Only ${m.stock} left</span>`
+      : `<span class="stock-badge in">In stock (${m.stock})</span>`;
+
+    const actionHtml = outOfStock
+      ? `<button disabled>Out of Stock</button>`
+      : inCart
+      ? `<div class="card-qty">
+           <button onclick="changeQuantity(${m.id}, -1)" aria-label="Decrease quantity">−</button>
+           <span>${inCart.quantity} in cart</span>
+           <button onclick="changeQuantity(${m.id}, 1)" aria-label="Increase quantity">+</button>
+         </div>`
+      : `<button onclick="addToCart(${m.id})">Add to Cart</button>`;
 
     card.innerHTML = `
-      <div class="medicine-icon">
-        ${s.icon}
+      <div class="card-badges">
+        ${m.rx_required ? '<span class="rx-badge">Rx Required</span>' : '<span></span>'}
+        ${discountPct > 0 ? `<span class="off-badge">${discountPct}% OFF</span>` : ''}
       </div>
 
-      <p>${m.store}</p>
+      <div class="medicine-icon" onclick="info(${m.id})" style="cursor:pointer">
+        ${medArtwork(m)}
+      </div>
 
-      <h4>${m.name}</h4>
+      <p class="med-meta">${m.brand || "QuickMeds"} · ${m.pack_size || "1 Pack"}</p>
+      <h4 onclick="info(${m.id})" style="cursor:pointer">${m.name}</h4>
 
-      <span class="category">
-        ${m.cat}
-      </span>
+      <div class="card-tags">
+        <span class="category">${m.category}</span>
+        ${stockBadge}
+      </div>
 
-      <b class="price">
-        ₹${m.price}
-      </b>
+      <div class="price-row">
+        <b class="price">₹${m.price}</b>
+        ${m.mrp > m.price ? `<span class="mrp">₹${m.mrp}</span>` : ''}
+      </div>
 
-      <button onclick="addToCart(${m.id})">
-        Add to Cart
-      </button>
+      ${actionHtml}
+      <a href="#" class="uses" onclick="info(${m.id});return false">Uses &amp; safety</a>
     `;
 
     grid.appendChild(card);
   });
 }
 
-
-renderProducts(medicines);
-
-
-// -----------------------------
-// ADD TO CART
-// -----------------------------
-
 function addToCart(id) {
-
   const medicine = medicines.find(m => m.id === id);
+  if (!medicine || medicine.stock <= 0) return showToast("Item is out of stock", "warning");
 
   const existing = cart.find(item => item.id === id);
-
   if (existing) {
-
+    if (existing.quantity >= medicine.stock) {
+      return showToast(`Only ${medicine.stock} units available in stock`, "warning");
+    }
     existing.quantity++;
-
   } else {
-
     cart.push({
-      ...medicine,
+      id: medicine.id,
+      name: medicine.name,
+      price: medicine.price,
+      mrp: medicine.mrp,
+      pack_size: medicine.pack_size,
+      rx_required: medicine.rx_required,
+      stock: medicine.stock,
       quantity: 1
     });
-
   }
 
   saveCart();
   updateCart();
-
+  applyFilters();
   showToast(`${medicine.name} added to cart`, "success");
-
   document.getElementById("cart-sidebar").classList.add("open");
   document.getElementById("cart-overlay").classList.add("open");
 }
 
-
-// -----------------------------
-// SAVE CART
-// -----------------------------
-
 function saveCart() {
-
-  localStorage.setItem(
-    "quickmeds-cart",
-    JSON.stringify(cart)
-  );
-
+  localStorage.setItem("quickmeds-cart", JSON.stringify(cart));
 }
 
-
-// -----------------------------
-// UPDATE CART
-// -----------------------------
-
 function updateCart() {
-
-  const count = cart.reduce(
-    (sum, item) => sum + item.quantity,
-    0
-  );
-
-  document.getElementById("cart-count").innerText = count;
-
+  const count = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const countEl = document.getElementById("cart-count");
+  if (countEl) countEl.innerText = count;
 
   const cartItems = document.getElementById("cart-items");
+  if (!cartItems) return;
 
   if (cart.length === 0) {
-
     cartItems.innerHTML = `
       <div class="empty-cart">
         🛒
@@ -238,358 +167,103 @@ function updateCart() {
         <small>Add medicines to continue</small>
       </div>
     `;
-
   } else {
-
     cartItems.innerHTML = cart.map(item => `
-
       <div class="cart-item">
-
         <div>
-          <b>${item.name}</b>
-          <small>₹${item.price} each</small>
+          <b>${item.name} ${item.rx_required ? '<span class="rx-mini">Rx</span>' : ''}</b>
+          <small>${item.pack_size || ''} · ₹${item.price} each</small>
         </div>
-
         <div class="quantity">
-
-          <button onclick="changeQuantity(${item.id}, -1)">
-            −
-          </button>
-
+          <button onclick="changeQuantity(${item.id}, -1)">−</button>
           <span>${item.quantity}</span>
-
-          <button onclick="changeQuantity(${item.id}, 1)">
-            +
-          </button>
-
+          <button onclick="changeQuantity(${item.id}, 1)">+</button>
         </div>
-
-        <strong>
-          ₹${item.price * item.quantity}
-        </strong>
-
+        <strong>₹${(item.price * item.quantity).toFixed(0)}</strong>
       </div>
-
     `).join("");
-
   }
 
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const freeAbove = Number(storeConfig.free_delivery_above || 299);
+  const baseFee = Number(storeConfig.delivery_fee || 29);
+  const deliveryFee = subtotal === 0 ? 0 : (freeAbove > 0 && subtotal >= freeAbove ? 0 : baseFee);
+  const total = subtotal + deliveryFee;
 
-  const subtotal = cart.reduce(
-    (sum, item) =>
-      sum + item.price * item.quantity,
-    0
-  );
+  const banner = document.getElementById("free-delivery-banner");
+  if (banner) {
+    if (subtotal === 0) {
+      banner.innerHTML = `Free delivery on orders above ₹${freeAbove}`;
+    } else if (deliveryFee === 0) {
+      banner.innerHTML = `🎉 You unlocked <b>FREE delivery!</b>`;
+      banner.classList.add("unlocked");
+    } else {
+      banner.innerHTML = `Add <b>₹${Math.ceil(freeAbove - subtotal)}</b> more for FREE delivery`;
+      banner.classList.remove("unlocked");
+    }
+  }
 
-
-  const total = subtotal;
-
-
-  document.getElementById("subtotal").innerText = subtotal;
-  document.getElementById("total").innerText = total;
-  document.getElementById("delivery-charge").innerText = "FREE";
-  document.getElementById("payment-total").innerText = total;
-  document.getElementById("pay-button-total").innerText = total;
-
+  document.getElementById("subtotal").innerText = subtotal.toFixed(0);
+  document.getElementById("delivery-charge").innerText = deliveryFee === 0 ? "FREE" : `₹${deliveryFee}`;
+  document.getElementById("total").innerText = total.toFixed(0);
 }
-
-
-updateCart();
-
-
-// -----------------------------
-// QUANTITY
-// -----------------------------
 
 function changeQuantity(id, change) {
-
   const item = cart.find(item => item.id === id);
-
   if (!item) return;
+  const med = medicines.find(m => m.id === id);
+  const maxStock = med ? med.stock : item.stock || 20;
 
-  item.quantity += change;
-
-  if (item.quantity <= 0) {
-
-    cart = cart.filter(item => item.id !== id);
-
+  if (change > 0 && item.quantity >= maxStock) {
+    return showToast(`Max available stock (${maxStock}) reached`, "warning");
   }
-
+  item.quantity += change;
+  if (item.quantity <= 0) {
+    cart = cart.filter(i => i.id !== id);
+  }
   saveCart();
   updateCart();
-
+  applyFilters();
 }
-
-
-// -----------------------------
-// CART TOGGLE
-// -----------------------------
 
 function toggleCart() {
-
   document.getElementById("cart-sidebar").classList.toggle("open");
   document.getElementById("cart-overlay").classList.toggle("open");
-
 }
-
-
-// -----------------------------
-// CATEGORY FILTER
-// -----------------------------
 
 function filterCategory(category, el) {
-
+  activeCategory = category;
   document.querySelectorAll(".cat").forEach(c => c.classList.remove("active"));
   if (el) el.classList.add("active");
-
-  if (category === "All") {
-
-    renderProducts(medicines);
-
-    return;
-
-  }
-
-  const filtered = medicines.filter(
-    medicine => medicine.cat === category
-  );
-
-  renderProducts(filtered);
-
+  applyFilters();
 }
 
+function applyFilters() {
+  const query = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  const sort = document.getElementById("sortSelect")?.value || "default";
+  const inStockOnly = document.getElementById("inStockOnly")?.checked || false;
 
-// -----------------------------
-// SEARCH
-// -----------------------------
-
-document
-  .getElementById("searchInput")
-  .addEventListener("input", e => {
-
-    const query = e.target.value.toLowerCase().trim();
-
-    const filtered = medicines.filter(m =>
+  let list = medicines.filter(m => {
+    const matchCat = activeCategory === "All" || m.category === activeCategory;
+    const matchQuery = !query ||
       m.name.toLowerCase().includes(query) ||
-      m.cat.toLowerCase().includes(query) ||
-      m.store.toLowerCase().includes(query)
-    );
-
-    renderProducts(filtered);
-
+      (m.brand || "").toLowerCase().includes(query) ||
+      (m.category || "").toLowerCase().includes(query) ||
+      (m.uses || "").toLowerCase().includes(query);
+    const matchStock = !inStockOnly || m.stock > 0;
+    return matchCat && matchQuery && matchStock;
   });
 
-
-// -----------------------------
-// PAYMENT
-// -----------------------------
-
-function openPayment() {
-
-  if (cart.length === 0) {
-
-    showToast("Your cart is empty!", "warning");
-
-    return;
-
+  if (sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
+  else if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
+  else if (sort === "discount") {
+    list = [...list].sort((a, b) => ((b.mrp - b.price) / (b.mrp || 1)) - ((a.mrp - a.price) / (a.mrp || 1)));
   }
 
-  const total = cart.reduce(
-    (sum, item) =>
-      sum + item.price * item.quantity,
-    0
-  );
-
-  document.getElementById("payment-total").innerText = total;
-  document.getElementById("pay-button-total").innerText = total;
-
-  document.getElementById("payment-modal").classList.remove("hidden");
-
+  renderProducts(list);
 }
 
-
-function closePayment() {
-
-  document.getElementById("payment-modal").classList.add("hidden");
-
-}
-
-
-// -----------------------------
-// PAYMENT METHOD CHANGE
-// -----------------------------
-
-document
-  .querySelectorAll('input[name="payment"]')
-  .forEach(radio => {
-
-    radio.addEventListener("change", function () {
-
-      const upiSection = document.getElementById("upi-section");
-      const cardSection = document.getElementById("card-section");
-
-      if (this.value === "UPI") {
-        upiSection.classList.remove("hidden");
-        cardSection.classList.add("hidden");
-      }
-
-      if (this.value === "Card") {
-        upiSection.classList.add("hidden");
-        cardSection.classList.remove("hidden");
-      }
-
-      if (this.value === "COD") {
-        upiSection.classList.add("hidden");
-        cardSection.classList.add("hidden");
-      }
-
-    });
-
-  });
-
-
-// -----------------------------
-// CONFIRM PAYMENT
-// -----------------------------
-
-function confirmPayment() {
-
-  const method =
-    document.querySelector('input[name="payment"]:checked').value;
-
-  if (method === "UPI") {
-
-    const upi = document.getElementById("upi").value.trim();
-
-    if (!upi) {
-      showToast("Please enter your UPI ID.", "warning");
-      return;
-    }
-
-  }
-
-  if (method === "Card") {
-
-    const card = document.getElementById("cardNumber").value.trim();
-
-    if (card.length < 12) {
-      showToast("Please enter a valid card number.", "warning");
-      return;
-    }
-
-  }
-
-  closePayment();
-  placeOrder(method);
-
-}
-
-
-// -----------------------------
-// PLACE ORDER
-// -----------------------------
-
-function placeOrder(paymentMethod) {
-
-  if (cart.length === 0) {
-    showToast("Cart is empty", "warning");
-    return;
-  }
-
-  const orderId = "QM" + Math.floor(1000 + Math.random() * 9000);
-
-  document.getElementById("order-id").innerText = orderId;
-
-  document.getElementById("cart-sidebar").classList.remove("open");
-  document.getElementById("cart-overlay").classList.remove("open");
-
-  document.getElementById("tracker").classList.remove("hidden");
-
-  document.getElementById("s2").classList.remove("active");
-  document.getElementById("s3").classList.remove("active");
-  document.getElementById("s4").classList.remove("active");
-
-  const progressFill = document.getElementById("progress-fill");
-  progressFill.style.width = "5%";
-
-  window.scrollTo({
-    top: document.body.scrollHeight,
-    behavior: "smooth"
-  });
-
-  showToast(`Order ${orderId} placed`, "success");
-
-  setTimeout(() => {
-    document.getElementById("s2").classList.add("active");
-    progressFill.style.width = "38%";
-    showToast("Your order is packed 📦");
-  }, 2000);
-
-  setTimeout(() => {
-    document.getElementById("s3").classList.add("active");
-    progressFill.style.width = "70%";
-    showToast("Out for delivery 🛵");
-  }, 4000);
-
-  setTimeout(() => {
-
-    document.getElementById("s4").classList.add("active");
-    progressFill.style.width = "100%";
-
-    showToast("🎉 Order delivered!", "success");
-
-    launchConfetti();
-
-    cart = [];
-    saveCart();
-    updateCart();
-
-  }, 6000);
-
-}
-
-
-// -----------------------------
-// CONFETTI
-// -----------------------------
-
-function launchConfetti() {
-
-  if (typeof confetti !== "function") return;
-
-  const duration = 2 * 1000;
-  const end = Date.now() + duration;
-
-  (function frame() {
-
-    confetti({
-      particleCount: 5,
-      angle: 60,
-      spread: 55,
-      origin: { x: 0 },
-      colors: ["#16a999", "#ff6b4a", "#ffb703"]
-    });
-
-    confetti({
-      particleCount: 5,
-      angle: 120,
-      spread: 55,
-      origin: { x: 1 },
-      colors: ["#16a999", "#ff6b4a", "#ffb703"]
-    });
-
-    if (Date.now() < end) {
-      requestAnimationFrame(frame);
-    }
-
-  })();
-
-}
-
-
-// -----------------------------
-// EMERGENCY SOS
-// -----------------------------
+document.getElementById("searchInput")?.addEventListener("input", applyFilters);
 
 function openSOS() {
   document.getElementById("sos-modal").classList.remove("hidden");
@@ -598,3 +272,5 @@ function openSOS() {
 function closeSOS() {
   document.getElementById("sos-modal").classList.add("hidden");
 }
+
+updateCart();
