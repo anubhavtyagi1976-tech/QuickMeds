@@ -118,3 +118,30 @@ body{background:radial-gradient(900px 500px at 100% 0,#1769e01f,transparent),var
 [data-theme=dark] .cart-btn{background:#12a87b;color:#fff}
 [data-theme=dark] .hdr-btn{color:#eaf1ff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+
+/* AI Suggestions in Cart */
+.ai-suggestions{margin:10px 16px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#eef4ff,#ecfdf5);border:1px solid var(--border)}
+.ai-sug-head{font-size:12px;font-weight:800;color:var(--teal-700);margin-bottom:8px;text-transform:uppercase;letter-spacing:.03em}
+.ai-sug-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06)}
+.ai-sug-row:first-of-type{border-top:0}
+.ai-sug-row strong{font-size:13px}
+.ai-sug-row small{font-weight:700;color:var(--teal-700)}
+.ai-sug-row p{font-size:11px;color:var(--muted);margin:0}
+.ai-sug-row button{background:var(--teal-700);color:#fff;border:0;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+
+/* AI Camera Prescription Scanner */
+.scan-rx-hero{background:var(--surface)!important;color:var(--ink)!important;border:1.5px solid var(--teal-700)!important;padding:12px 18px!important;border-radius:12px!important}
+.rx-cam-box{background:#0b1220;border-radius:12px;overflow:hidden;margin:10px 0;min-height:180px;display:grid;place-items:center}
+.rx-cam-box video{width:100%;max-height:260px;object-fit:cover;display:block}
+.rx-cam-actions{display:flex;gap:10px;align-items:center}
+.rx-cam-actions .primary-btn{flex:1}
+.rx-upload-lbl{background:var(--bg);border:1px solid var(--border);padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.rx-loading{margin-top:12px;font-weight:600;color:var(--teal-700);text-align:center}
+.rx-results{margin-top:14px;display:grid;gap:8px;max-height:260px;overflow-y:auto}
+.rx-summary{font-size:13px;color:var(--muted);background:var(--bg);padding:8px 10px;border-radius:8px}
+.rx-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;font-size:13px}
+.rx-dose{background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px;margin-left:4px}
+.rx-add-btn{background:var(--teal-700);color:#fff;border:0;padding:7px 11px;border-radius:8px;font-size:12px;font-weight:700;white-space:nowrap}
+.rx-nomatch{font-size:11px;color:var(--muted);font-weight:600;white-space:nowrap}
+[data-theme=dark] .ai-suggestions{background:#0f2438}
+

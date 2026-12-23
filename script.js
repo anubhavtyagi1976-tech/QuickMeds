@@ -145,6 +145,9 @@ function addToCart(id) {
   showToast(`${medicine.name} added to cart`, "success");
   document.getElementById("cart-sidebar").classList.add("open");
   document.getElementById("cart-overlay").classList.add("open");
+  if (typeof fetchAISuggestions === "function") {
+    fetchAISuggestions(medicine.id);
+  }
 }
 
 function saveCart() {

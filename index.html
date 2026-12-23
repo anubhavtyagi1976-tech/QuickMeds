@@ -41,6 +41,7 @@
   </div>
 
   <div class="header-actions">
+    <button class="hdr-btn scan-rx-btn" onclick="openRxScanner()" title="Scan doctor prescription with AI">📷 Scan Rx</button>
     <button class="hdr-btn" onclick="openTrackLookup()" title="Track an order">📦 Track Order</button>
     <button class="hdr-btn" onclick="theme()" aria-label="Toggle dark mode" title="Toggle dark mode">🌓</button>
     <button id="who" onclick="account()">Log in</button>
@@ -62,6 +63,7 @@
 
     <div class="hero-actions">
       <a class="hero-primary-btn" href="#products">Shop Medicines ↓</a>
+      <button class="hdr-btn scan-rx-hero" onclick="openRxScanner()">📷 Scan Prescription (AI)</button>
       <button class="sos" onclick="openSOS()">
         <svg class="icon-sm" viewBox="0 0 24 24" fill="none"><path d="M12 2 2 7v6c0 5.2 3.8 9 10 11 6.2-2 10-5.8 10-11V7l-10-5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>
         Emergency SOS
@@ -178,6 +180,7 @@
 
   <div id="free-delivery-banner" class="free-delivery-banner"></div>
   <div id="cart-items"></div>
+  <div id="ai-cart-suggestions" class="ai-suggestions" hidden></div>
 
   <div class="cart-footer">
     <div class="bill">

@@ -537,6 +537,123 @@ def chat():
     except Exception:
         return err("Assistant is unavailable. Try again.", 502)
 
+@app.post("/api/ai/suggest")
+def ai_suggest():
+    d = request.get_json() or {}
+    added_id = d.get("medicine_id")
+    cart_ids = set(int(x) for x in (d.get("cart_ids") or []) if str(x).isdigit())
+    meds = db("SELECT id, name, category, price, mrp, stock, pack_size, uses, rx_required FROM medicines WHERE active=1 AND stock>0")
+    by_id = {m["id"]: m for m in meds}
+    added = by_id.get(int(added_id)) if added_id and str(added_id).isdigit() else None
+    candidates = [m for m in meds if m["id"] not in cart_ids and (not added or m["id"] != added["id"])]
+    if not added or not candidates:
+        return jsonify(suggestions=[])
+
+    key = os.getenv("GEMINI_API_KEY")
+    if key:
+        catalog_txt = "\n".join(f"{m['id']}: {m['name']} ({m['category']}, {m['uses']})" for m in candidates[:25])
+        prompt = (
+            f"Customer just added '{added['name']}' (category: {added['category']}, uses: {added['uses']}) to their pharmacy cart.\n"
+            f"Pick up to 3 complementary OTC/supportive items from this catalog that commonly pair safely with it:\n{catalog_txt}\n"
+            f"Return ONLY a JSON array of objects like [{{\"id\": 24, \"reason\": \"Helps prevent dehydration during fever\"}}]."
+        )
+        body = {"model": os.getenv("GEMINI_MODEL", "gemini-2.0-flash"), "messages": [{"role": "user", "content": prompt}]}
+        req = urllib.request.Request(
+            "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            json.dumps(body).encode(),
+            {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                txt = json.load(r)["choices"][0]["message"]["content"]
+                start, end = txt.find("["), txt.rfind("]") + 1
+                if start != -1 and end > start:
+                    picks = json.loads(txt[start:end])
+                    out = []
+                    for p in picks[:3]:
+                        m = by_id.get(int(p.get("id", 0)))
+                        if m:
+                            out.append({**m, "reason": str(p.get("reason", "Recommended pairing"))})
+                    if out:
+                        return jsonify(suggestions=out, source="ai")
+        except Exception:
+            pass
+
+    # Smart clinical pairing fallback
+    cat = added["category"]
+    pairing_map = {
+        "Fever": ["Electral ORS Powder", "Limcee Vitamin C 500mg", "Supradyn Daily Multivitamin"],
+        "Cold": ["Electral ORS Powder", "Limcee Vitamin C 500mg", "Pan-D Capsule"],
+        "Pain": ["Pan-D Capsule", "Volini Pain Relief Spray", "Moov Pain Relief Cream"],
+        "Diabetes": ["Accu-Chek Glucometer Strips", "Supradyn Daily Multivitamin", "Shelcal 500 Calcium + D3"],
+        "Vitamin": ["Supradyn Daily Multivitamin", "Limcee Vitamin C 500mg", "Uprise-D3 60K"],
+        "First Aid": ["Dettol Antiseptic Liquid", "Hansaplast Bandage Pack", "Absorbent Cotton Roll", "3M Micropore Medical Tape"],
+    }
+    preferred = pairing_map.get(cat, [])
+    out = []
+    for name in preferred:
+        match = next((m for m in candidates if m["name"] == name), None)
+        if match:
+            out.append({**match, "reason": f"Commonly paired with {added['category'].lower()} care"})
+    if len(out) < 2:
+        for m in candidates:
+            if m not in out and not m["rx_required"]:
+                out.append({**m, "reason": "Popular wellness essential"})
+            if len(out) >= 3:
+                break
+    return jsonify(suggestions=out[:3], source="smart")
+
+@app.post("/api/ai/scan-prescription")
+def ai_scan_prescription():
+    d = request.get_json() or {}
+    img = str(d.get("image") or "")
+    if not img.startswith("data:image/"):
+        return err("Please capture or upload a valid prescription image.")
+    key = os.getenv("GEMINI_API_KEY")
+    if not key:
+        return err("Backend AI key (GEMINI_API_KEY) is not configured yet on the server.", 503)
+
+    meds = db("SELECT id, name, category, price, mrp, stock, pack_size, uses, rx_required FROM medicines WHERE active=1")
+    body = {
+        "model": os.getenv("GEMINI_MODEL", "gemini-2.0-flash"),
+        "messages": [{
+            "role": "user",
+            "content": [
+                {"type": "text", "text": (
+                    "Read this doctor's prescription image carefully. Identify every medicine written on it. "
+                    "Return ONLY valid JSON in this exact format: "
+                    "{\"medicines\": [{\"name\": \"Medicine Name\", \"dosage\": \"e.g. 500mg 1-0-1\", \"use_case\": \"What this medicine is used for\", \"notes\": \"Short safety note\"}], \"summary\": \"1-sentence overview\"}. "
+                    "If the image is not a prescription or unreadable, return {\"medicines\": [], \"summary\": \"Could not detect a readable prescription.\"}."
+                )},
+                {"type": "image_url", "image_url": {"url": img}}
+            ]
+        }]
+    }
+    req = urllib.request.Request(
+        "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+        json.dumps(body).encode(),
+        {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            txt = json.load(r)["choices"][0]["message"]["content"]
+            start, end = txt.find("{"), txt.rfind("}") + 1
+            parsed = json.loads(txt[start:end]) if start != -1 and end > start else {"medicines": [], "summary": txt[:200]}
+            detected = []
+            for item in parsed.get("medicines", []):
+                nm = str(item.get("name", "")).lower()
+                match = next((m for m in meds if any(tok in m["name"].lower() for tok in nm.split() if len(tok) > 3)), None)
+                detected.append({
+                    "name": item.get("name", ""),
+                    "dosage": item.get("dosage", ""),
+                    "use_case": item.get("use_case", ""),
+                    "notes": item.get("notes", ""),
+                    "catalog_match": match
+                })
+            return jsonify(summary=parsed.get("summary", ""), medicines=detected)
+    except Exception as e:
+        return err(f"Prescription AI scan failed: {str(e)}", 502)
+
 @app.cli.command("approve")
 @click.argument("email")
 def approve(email):

@@ -472,6 +472,138 @@ if (urlParams.get('cf_order_id')) {
   window.history.replaceState({}, document.title, '/');
 }
 
+// ---------------------------------------------------------
+// AI MEDICINE SUGGESTIONS ON ADD TO CART
+// ---------------------------------------------------------
+
+async function fetchAISuggestions(medicineId) {
+  const box = $('ai-cart-suggestions');
+  if (!box) return;
+  try {
+    const res = await api('/api/ai/suggest', {
+      medicine_id: medicineId,
+      cart_ids: cart.map(i => i.id)
+    });
+    const list = res.suggestions || [];
+    if (!list.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    box.innerHTML = `
+      <div class="ai-sug-head">✨ AI Suggested Add-ons</div>
+      ${list.map(m => `
+        <div class="ai-sug-row">
+          <div>
+            <strong>${esc(m.name)}</strong> <small>₹${m.price}</small>
+            <p>${esc(m.reason)}</p>
+          </div>
+          <button onclick="addToCart(${m.id})">+ Add</button>
+        </div>
+      `).join('')}
+    `;
+  } catch {
+    box.hidden = true;
+  }
+}
+
+// ---------------------------------------------------------
+// AI CAMERA PRESCRIPTION SCANNER (BACKEND API KEY ONLY)
+// ---------------------------------------------------------
+
+let rxStream = null;
+function stopRxCamera() {
+  if (rxStream) {
+    rxStream.getTracks().forEach(t => t.stop());
+    rxStream = null;
+  }
+}
+
+$('qm')?.addEventListener('close', stopRxCamera);
+
+async function openRxScanner() {
+  show(`
+    <div class="rx-scanner">
+      <h3>📷 AI Prescription Scanner</h3>
+      <p class="modal-sub">Point your camera at a doctor's prescription or upload a photo. AI will read the medicines &amp; their use cases.</p>
+      <div class="rx-cam-box">
+        <video id="rx-video" autoplay playsinline muted></video>
+        <canvas id="rx-canvas" hidden></canvas>
+      </div>
+      <div class="rx-cam-actions">
+        <button type="button" class="primary-btn" onclick="captureAndScanRx()">📸 Capture &amp; Scan</button>
+        <label class="rx-upload-lbl">
+          📁 Upload Photo
+          <input type="file" accept="image/*" hidden onchange="uploadAndScanRx(this)">
+        </label>
+      </div>
+      <div id="rx-scan-result"></div>
+    </div>
+  `);
+
+  try {
+    rxStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('rx-video');
+    if (v) v.srcObject = rxStream;
+  } catch {
+    const camBox = document.querySelector('.rx-cam-box');
+    if (camBox) camBox.innerHTML = `<p style="padding:20px;text-align:center;color:var(--muted);font-size:13px">Camera permission unavailable. Use <b>Upload Photo</b> below to scan a prescription.</p>`;
+  }
+}
+
+async function captureAndScanRx() {
+  const v = $('rx-video');
+  const c = $('rx-canvas');
+  if (!v || !c || !v.videoWidth) return showToast('Camera not ready. Try uploading a photo.', 'warning');
+  c.width = v.videoWidth;
+  c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  const dataUri = c.toDataURL('image/jpeg', 0.85);
+  await runRxScan(dataUri);
+}
+
+async function uploadAndScanRx(input) {
+  const f = input.files?.[0];
+  if (!f) return;
+  if (f.size > 4e6) return showToast('Image must be under 4 MB', 'warning');
+  const dataUri = await dataUrl(f);
+  await runRxScan(dataUri);
+}
+
+async function runRxScan(image) {
+  const out = $('rx-scan-result');
+  out.innerHTML = `<p class="rx-loading">🔍 Reading prescription with AI...</p>`;
+  try {
+    const res = await api('/api/ai/scan-prescription', { image });
+    const meds = res.medicines || [];
+    if (!meds.length) {
+      out.innerHTML = `<p class="rx-empty">${esc(res.summary || 'No medicines detected. Please try a clearer photo.')}</p>`;
+      return;
+    }
+    const matchedIds = meds.filter(m => m.catalog_match && m.catalog_match.stock > 0).map(m => m.catalog_match.id);
+    out.innerHTML = `
+      <div class="rx-results">
+        ${res.summary ? `<p class="rx-summary">${esc(res.summary)}</p>` : ''}
+        ${meds.map(m => `
+          <div class="rx-item">
+            <div>
+              <strong>${esc(m.name)}</strong> ${m.dosage ? `<span class="rx-dose">${esc(m.dosage)}</span>` : ''}
+              <p><b>Use case:</b> ${esc(m.use_case || 'Consult pharmacist')}</p>
+              ${m.notes ? `<small>${esc(m.notes)}</small>` : ''}
+            </div>
+            ${m.catalog_match
+              ? `<button class="rx-add-btn" ${m.catalog_match.stock <= 0 ? 'disabled' : ''} onclick="addToCart(${m.catalog_match.id})">${m.catalog_match.stock <= 0 ? 'Out of stock' : `+ Add (₹${m.catalog_match.price})`}</button>`
+              : `<span class="rx-nomatch">Not in store</span>`}
+          </div>
+        `).join('')}
+        ${matchedIds.length > 1 ? `<button class="primary-btn" onclick="[${matchedIds.join(',')}].forEach(id=>addToCart(id));$('qm').close()">Add All ${matchedIds.length} Matched to Cart</button>` : ''}
+      </div>
+    `;
+  } catch (err) {
+    out.innerHTML = `<p style="color:#c0392b;margin-top:10px;font-weight:600">${esc(err.message)}</p>`;
+  }
+}
+
 loadCatalog();
 refresh();
 setInterval(() => { loadCatalog(); if (user) refresh(); }, 10000);
