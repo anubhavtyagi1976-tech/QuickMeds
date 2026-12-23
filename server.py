@@ -499,11 +499,11 @@ def advance(i):
         return err("Not allowed.", 403)
     return jsonify(ok=1)
 
-@app.post("/api/cancel/<int:i>")
-def cancel(i):
+@app.post("/api/cancel/<ref>")
+def cancel(ref):
     u = me()
     d = request.get_json() or {}
-    rows = db("SELECT * FROM orders WHERE id=?", (i,))
+    rows = db("SELECT * FROM orders WHERE id=? OR order_code=?", (ref if ref.isdigit() else -1, d.get("order_code") or ref))
     if not rows:
         return err("Order not found.", 404)
     o = rows[0]
@@ -513,7 +513,7 @@ def cancel(i):
         return err("Only newly placed orders can be cancelled.")
     for item in json.loads(o["items_json"] or "[]"):
         db("UPDATE medicines SET stock = stock + ? WHERE id=?", (item["quantity"], item["id"]))
-    db("UPDATE orders SET status='Cancelled' WHERE id=?", (i,))
+    db("UPDATE orders SET status='Cancelled' WHERE id=?", (o["id"],))
     return jsonify(ok=1)
 
 @app.post("/api/chat")

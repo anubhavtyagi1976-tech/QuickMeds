@@ -46,7 +46,7 @@ const verifyToken = (tok) => {
 
 function store() { return getStore("quickmeds-store"); }
 async function getData(key, fallback) {
-  const val = await store().get(key, { type: "json" });
+  const val = await store().get(key, { type: "json", consistency: "strong" });
   if (val !== null) return val;
   const seeded = typeof fallback === "function" ? fallback() : fallback;
   await store().setJSON(key, seeded);
@@ -237,10 +237,11 @@ export default async (req, context) => {
     return json(orders);
   }
 
-  const cancelMatch = path.match(/^\/api\/cancel\/(\d+)$/);
+  const cancelMatch = path.match(/^\/api\/cancel\/([^/]+)$/);
   if (cancelMatch && method === "POST") {
     const orders = await getData("orders", []);
-    const o = orders.find(x => x.id === Number(cancelMatch[1]));
+    const ref = decodeURIComponent(cancelMatch[1]);
+    const o = orders.find(x => String(x.id) === ref || x.order_code === ref || (body.order_code && x.order_code === body.order_code));
     if (!o) return err("Order not found.", 404);
     const u = await getSessionUser(context);
     if (!((u && o.user_id === u.id) || (body.order_code && body.order_code === o.order_code))) {
@@ -320,7 +321,7 @@ export default async (req, context) => {
         o.payment_ref = `CF-${cf.cf_order_id || o.order_code}`;
         o.status = "Placed";
         await setData("orders", orders);
-        return json({ paid: true, payment_ref: o.payment_ref, order_code: o.order_code, total: o.total });
+        return json({ paid: true, id: o.id, payment_ref: o.payment_ref, order_code: o.order_code, total: o.total });
       }
       return err(`Payment status: ${cf.order_status || "PENDING"}`, 402);
     }
@@ -341,7 +342,7 @@ export default async (req, context) => {
     o.payment_ref = `CF_${ch.toUpperCase()}_${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
     o.status = "Placed";
     await setData("orders", orders);
-    return json({ paid: true, payment_ref: o.payment_ref, order_code: o.order_code, total: o.total });
+    return json({ paid: true, id: o.id, payment_ref: o.payment_ref, order_code: o.order_code, total: o.total });
   }
 
   // AI ENDPOINTS (BACKEND ONLY KEYS / NETLIFY AI GATEWAY)

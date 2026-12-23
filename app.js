@@ -341,10 +341,10 @@ async function startCashfreeFlow(order) {
       </div>
 
       <div class="cf-actions">
-        <button class="cf-pay-btn" onclick="completeDemoCashfree('${esc(order.order_code)}', 'PAID')">
+        <button class="cf-pay-btn" onclick="completeDemoCashfree('${esc(order.order_code)}', 'PAID', ${order.id})">
           Pay ₹${order.total} Securely
         </button>
-        <button type="button" class="cf-fail-btn" onclick="completeDemoCashfree('${esc(order.order_code)}', 'FAILED')">
+        <button type="button" class="cf-fail-btn" onclick="completeDemoCashfree('${esc(order.order_code)}', 'FAILED', ${order.id})">
           Cancel / Simulate Failure
         </button>
       </div>
@@ -370,7 +370,7 @@ function selectCfTab(channel, el) {
   }
 }
 
-async function completeDemoCashfree(orderCode, status) {
+async function completeDemoCashfree(orderCode, status, orderId) {
   try {
     const res = await api('/api/payment/cashfree/verify', {
       order_code: orderCode,
@@ -378,6 +378,7 @@ async function completeDemoCashfree(orderCode, status) {
       channel: selectedCfChannel
     });
     finishOrderSuccess({
+      id: res.id || orderId,
       order_code: orderCode,
       total: res.total,
       payment_method: 'CASHFREE',
@@ -428,7 +429,8 @@ function finishOrderSuccess(order) {
 
 async function cancelOrder(id, orderCode) {
   try {
-    await api('/api/cancel/' + id, { order_code: orderCode });
+    const target = (id && id !== 'undefined') ? id : orderCode;
+    await api('/api/cancel/' + encodeURIComponent(target), { order_code: orderCode });
     guestOrders = guestOrders.map(o => (o.id === id || o.order_code === orderCode) ? { ...o, status: 'Cancelled' } : o);
     localStorage.setItem("quickmeds-guest-orders", JSON.stringify(guestOrders));
     showToast('Order cancelled & stock restored', 'default');
