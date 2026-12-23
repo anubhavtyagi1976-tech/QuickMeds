@@ -231,7 +231,7 @@ def list_medicines():
 @app.get("/api/store-config")
 def store_config():
     s = get_settings()
-    has_env = bool(os.getenv("CASHFREE_APP_ID") and os.getenv("CASHFREE_SECRET_KEY"))
+    has_env = bool((os.getenv("CASHFREE_APP_ID") or os.getenv("CASHFREE_API_ID")) and os.getenv("CASHFREE_SECRET_KEY"))
     return jsonify({
         "store_name": s.get("store_name", "QuickMeds Central Pharmacy"),
         "delivery_fee": float(s.get("delivery_fee", 29) or 0),
@@ -361,7 +361,7 @@ def cashfree_create():
         return err("Order not found.", 404)
     o = rows[0]
     s = get_settings()
-    app_id = (os.getenv("CASHFREE_APP_ID") or s.get("cashfree_app_id", "")).strip()
+    app_id = (os.getenv("CASHFREE_APP_ID") or os.getenv("CASHFREE_API_ID") or s.get("cashfree_app_id", "")).strip()
     secret_key = (os.getenv("CASHFREE_SECRET_KEY") or s.get("cashfree_secret_key", "")).strip()
     mode = os.getenv("CASHFREE_ENV") or (s.get("cashfree_mode", "demo") if not (app_id and secret_key) else ("production" if s.get("cashfree_mode") == "production" else "sandbox"))
 
@@ -429,7 +429,7 @@ def cashfree_verify():
         return err("Order not found.", 404)
     o = rows[0]
     s = get_settings()
-    app_id = (os.getenv("CASHFREE_APP_ID") or s.get("cashfree_app_id", "")).strip()
+    app_id = (os.getenv("CASHFREE_APP_ID") or os.getenv("CASHFREE_API_ID") or s.get("cashfree_app_id", "")).strip()
     secret_key = (os.getenv("CASHFREE_SECRET_KEY") or s.get("cashfree_secret_key", "")).strip()
     mode = os.getenv("CASHFREE_ENV") or (s.get("cashfree_mode", "demo") if not (app_id and secret_key) else ("production" if s.get("cashfree_mode") == "production" else "sandbox"))
 

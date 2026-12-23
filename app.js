@@ -292,25 +292,15 @@ async function startCashfreeFlow(order) {
   if (cf.mode !== 'demo') {
     if (!cf.payment_session_id) throw Error('Cashfree payment session was not returned.');
     const CashfreeSDK = await ensureCashfreeSDK();
-    $('qm').close(); // Close <dialog> so it does not sit above Cashfree's payment modal
+    $('qm').close();
     const cashfree = CashfreeSDK({ mode: cf.mode });
     const result = await cashfree.checkout({
       paymentSessionId: cf.payment_session_id,
-      redirectTarget: "_modal"
+      redirectTarget: "_self"
     });
     if (result?.error) {
-      showToast(result.error.message || 'Cashfree payment was cancelled.', 'warning');
-      return;
+      showToast(result.error.message || 'Cashfree payment failed or was cancelled.', 'warning');
     }
-    const verified = await api('/api/payment/cashfree/verify', { order_code: order.order_code });
-    if (!verified.paid) {
-      showToast('Payment not completed yet.', 'warning');
-      return;
-    }
-    order.payment_status = 'Paid (Cashfree)';
-    order.payment_ref = verified.payment_ref;
-    order.status = 'Placed';
-    finishOrderSuccess(order);
     return;
   }
 

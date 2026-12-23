@@ -155,7 +155,9 @@ export default async (req, context) => {
   }
   if (path === "/api/store-config" && method === "GET") {
     const s = await getData("settings", defaultSettings);
-    const hasEnvCf = Boolean(Netlify.env.get("CASHFREE_APP_ID") && Netlify.env.get("CASHFREE_SECRET_KEY"));
+    const cfId = (Netlify.env.get("CASHFREE_APP_ID") || Netlify.env.get("CASHFREE_API_ID") || "").trim();
+    const cfSec = (Netlify.env.get("CASHFREE_SECRET_KEY") || "").trim();
+    const hasEnvCf = Boolean(cfId && cfSec);
     return json({
       store_name: s.store_name || "QuickMeds Central Pharmacy",
       delivery_fee: Number(s.delivery_fee || 29),
@@ -267,7 +269,7 @@ export default async (req, context) => {
     const o = orders.find(x => x.order_code === body.order_code);
     if (!o) return err("Order not found.", 404);
     const s = await getData("settings", defaultSettings);
-    const appId = (Netlify.env.get("CASHFREE_APP_ID") || s.cashfree_app_id || "").trim();
+    const appId = (Netlify.env.get("CASHFREE_APP_ID") || Netlify.env.get("CASHFREE_API_ID") || s.cashfree_app_id || "").trim();
     const secretKey = (Netlify.env.get("CASHFREE_SECRET_KEY") || s.cashfree_secret_key || "").trim();
     const mode = Netlify.env.get("CASHFREE_ENV") || (appId && secretKey ? (s.cashfree_mode === "production" ? "production" : "sandbox") : "demo");
 
@@ -306,7 +308,7 @@ export default async (req, context) => {
     const o = orders.find(x => x.order_code === body.order_code);
     if (!o) return err("Order not found.", 404);
     const s = await getData("settings", defaultSettings);
-    const appId = (Netlify.env.get("CASHFREE_APP_ID") || s.cashfree_app_id || "").trim();
+    const appId = (Netlify.env.get("CASHFREE_APP_ID") || Netlify.env.get("CASHFREE_API_ID") || s.cashfree_app_id || "").trim();
     const secretKey = (Netlify.env.get("CASHFREE_SECRET_KEY") || s.cashfree_secret_key || "").trim();
     const mode = Netlify.env.get("CASHFREE_ENV") || (appId && secretKey ? (s.cashfree_mode === "production" ? "production" : "sandbox") : "demo");
 
