@@ -5,6 +5,14 @@ H = lambda pw: generate_password_hash(pw, method="pbkdf2:sha256")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(BASE_DIR, "app.db")
+ENV_PATH = os.path.join(BASE_DIR, ".env")
+if os.path.exists(ENV_PATH):
+    with open(ENV_PATH) as _ef:
+        for _line in _ef:
+            _line = _line.strip()
+            if _line and not _line.startswith("#") and "=" in _line:
+                _k, _v = _line.split("=", 1)
+                os.environ.setdefault(_k.strip(), _v.strip())
 
 app = Flask(__name__, static_folder=None)
 app.secret_key = os.getenv("SECRET_KEY") or "quickmeds-dev-secret-key-change-in-prod"
@@ -223,12 +231,13 @@ def list_medicines():
 @app.get("/api/store-config")
 def store_config():
     s = get_settings()
+    has_env = bool(os.getenv("CASHFREE_APP_ID") and os.getenv("CASHFREE_SECRET_KEY"))
     return jsonify({
         "store_name": s.get("store_name", "QuickMeds Central Pharmacy"),
         "delivery_fee": float(s.get("delivery_fee", 29) or 0),
         "free_delivery_above": float(s.get("free_delivery_above", 299) or 0),
-        "cashfree_mode": s.get("cashfree_mode", "demo"),
-        "cashfree_configured": bool(s.get("cashfree_app_id") and s.get("cashfree_secret_key")),
+        "cashfree_mode": os.getenv("CASHFREE_ENV") or (s.get("cashfree_mode", "demo") if not has_env else "sandbox"),
+        "cashfree_configured": has_env or bool(s.get("cashfree_app_id") and s.get("cashfree_secret_key")),
     })
 
 @app.get("/api/stores")
