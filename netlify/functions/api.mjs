@@ -267,7 +267,7 @@ export default async (req, context) => {
             customer_email: o.email || "customer@quickmeds.in",
             customer_phone: String(o.phone || "9999999999").slice(-10)
           },
-          order_meta: { return_url: `${url.origin}/?cf_order_id=${o.order_code}` }
+          order_meta: { return_url: `${url.origin.startsWith("https://") ? url.origin : "https://quickmeds-store.netlify.app"}/?cf_order_id=${o.order_code}` }
         })
       });
       const cfData = await r.json();

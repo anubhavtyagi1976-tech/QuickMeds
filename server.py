@@ -379,7 +379,7 @@ def cashfree_create():
                 "customer_phone": (o["phone"] or "9999999999")[-10:],
             },
             "order_meta": {
-                "return_url": request.host_url.rstrip("/") + f"/?cf_order_id={o['order_code']}"
+                "return_url": (request.host_url.rstrip("/") if request.host_url.startswith("https://") else "https://quickmeds-store.netlify.app") + f"/?cf_order_id={o['order_code']}"
             }
         }
         req = urllib.request.Request(
