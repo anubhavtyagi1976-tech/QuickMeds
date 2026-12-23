@@ -352,9 +352,9 @@ def cashfree_create():
         return err("Order not found.", 404)
     o = rows[0]
     s = get_settings()
-    mode = s.get("cashfree_mode", "demo")
-    app_id = s.get("cashfree_app_id", "").strip()
-    secret_key = s.get("cashfree_secret_key", "").strip()
+    app_id = (os.getenv("CASHFREE_APP_ID") or s.get("cashfree_app_id", "")).strip()
+    secret_key = (os.getenv("CASHFREE_SECRET_KEY") or s.get("cashfree_secret_key", "")).strip()
+    mode = os.getenv("CASHFREE_ENV") or (s.get("cashfree_mode", "demo") if not (app_id and secret_key) else ("production" if s.get("cashfree_mode") == "production" else "sandbox"))
 
     # If real Cashfree credentials are configured and mode is sandbox/production, call Cashfree PG API
     if mode in ("sandbox", "production") and app_id and secret_key:
@@ -420,9 +420,9 @@ def cashfree_verify():
         return err("Order not found.", 404)
     o = rows[0]
     s = get_settings()
-    mode = s.get("cashfree_mode", "demo")
-    app_id = s.get("cashfree_app_id", "").strip()
-    secret_key = s.get("cashfree_secret_key", "").strip()
+    app_id = (os.getenv("CASHFREE_APP_ID") or s.get("cashfree_app_id", "")).strip()
+    secret_key = (os.getenv("CASHFREE_SECRET_KEY") or s.get("cashfree_secret_key", "")).strip()
+    mode = os.getenv("CASHFREE_ENV") or (s.get("cashfree_mode", "demo") if not (app_id and secret_key) else ("production" if s.get("cashfree_mode") == "production" else "sandbox"))
 
     if mode in ("sandbox", "production") and app_id and secret_key and not d.get("demo_override"):
         base_url = f"https://{'sandbox' if mode == 'sandbox' else 'api'}.cashfree.com/pg/orders/{order_code}"

@@ -291,8 +291,6 @@ async function loadSettings() {
   f.delivery_fee.value = s.delivery_fee || '29';
   f.free_delivery_above.value = s.free_delivery_above || '299';
   f.cashfree_mode.value = s.cashfree_mode || 'demo';
-  f.cashfree_app_id.value = s.cashfree_app_id || '';
-  f.cashfree_secret_key.value = s.cashfree_secret_key || '';
 }
 
 async function saveSettings(e) {
